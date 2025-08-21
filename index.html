@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="M&X製作｜王國紀元 閃耀鋒芒寶箱1 掉落模擬器：支援單次1–100連開、跨次累計至5,000箱、期望值、逐回合明細與CSV匯出。" />
+  <meta name="robots" content="index,follow" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="M&X製作 閃耀鋒芒寶箱 1｜模擬器" />
+  <meta property="og:description" content="支援單次1–100連開、跨次累計至5,000箱、期望值、逐回合明細與CSV匯出。" />
+  <meta property="og:image" content="" />
+  <title>M&amp;X製作 閃耀鋒芒寶箱 1｜模擬器</title>
+  <style>
+    :root{--bg:#0f172a;--panel:#111827;--muted:#9ca3af;--text:#e5e7eb;--accent:#22d3ee;--good:#22c55e;--bad:#ef4444;--card:#0b1220}
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0b1120,#0a0f1f);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Noto Sans",sans-serif;color:var(--text)}
+    .wrap{max-width:1100px;margin:32px auto;padding:0 16px}
+    h1{font-size:28px;margin:0 0 4px}
+    .sub{color:var(--muted);margin-bottom:16px}
+    .grid{display:grid;grid-template-columns:1fr;gap:16px}
+    @media(min-width:960px){.grid{grid-template-columns:340px 1fr}}
+    .card{background:linear-gradient(180deg,#121a2a,#0d1425);border:1px solid #1f2937;border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    label{display:block;margin:10px 0 8px;color:#c7d2fe}
+    input[type=number]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #374151;background:#0a1221;color:var(--text)}
+    input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{appearance:none;margin:0}
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    button{appearance:none;border:1px solid #374151;background:#0a1221;color:var(--text);padding:10px 14px;border-radius:12px;cursor:pointer}
+    .primary{background:linear-gradient(180deg,#0ea5e9,#06b6d4);border:none;color:#081221;font-weight:700}
+    .ghost{background:#0a1221}
+    .kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+    .kpi .box{background:linear-gradient(180deg,#0a1221,#0b1220);border:1px solid #1f2937;border-radius:12px;padding:10px}
+    .kpi .label{color:#9ca3af;font-size:12px}
+    .kpi .val{font-size:18px;font-weight:700}
+    table{width:100%;border-collapse:separate;border-spacing:0 8px;margin-top:6px}
+    thead th{font-weight:600;color:#a5b4fc;text-align:left;font-size:12px;padding:6px 10px}
+    tbody td{background:linear-gradient(180deg,#0a1221,#0b1220);border:1px solid #1f2937;border-left:none;border-right:none;padding:10px}
+    tbody tr td:first-child{border-left:1px solid #1f2937;border-top-left-radius:10px;border-bottom-left-radius:10px}
+    tbody tr td:last-child{border-right:1px solid #1f2937;border-top-right-radius:10px;border-bottom-right-radius:10px}
+    .muted{color:var(--muted)}
+    .foot{color:#9ca3af;margin-top:14px;font-size:12px}
+    .ok{color:var(--good)}
+    .warn{color:#f59e0b}
+    .err{color:#ef4444}
+    .chips{display:flex;flex-wrap:wrap;gap:8px}
+    .chip{background:#0a1221;border:1px solid #1f2937;border-radius:999px;padding:6px 10px;font-size:12px}
+    .hr{height:1px;background:#1f2937;margin:14px 0}
+    .sum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+    .sum .box{background:linear-gradient(180deg,#0a1221,#0b1220);border:1px solid #1f2937;border-radius:12px;padding:10px}
+    @media(max-width:960px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>M&amp;X製作 閃耀鋒芒寶箱 1｜模擬器</h1>
+    <div class="sub">僅需設定「單次開幾個」。本局上限 5,000 箱，達上限即遊戲結束（需清空重來）。</div>
+
+    <div class="grid">
+      <section class="card">
+        <label>單次開啟的寶箱數（1–100）</label>
+        <input id="boxesPerRun" type="number" min="1" max="100" value="50" />
+        <div class="btns">
+          <button class="primary" id="simulateBtn">開始模擬</button>
+          <button class="ghost" id="resetBtn">清空結果</button>
+          <button class="ghost" id="exportBtn">下載 CSV</button>
+        </div>
+        <div id="hint" class="foot"></div>
+        <div class="kpi">
+          <div class="box"><div class="label">本局已開</div><div class="val" id="kTotal">0</div></div>
+          <div class="box"><div class="label">剩餘箱數</div><div class="val" id="kRemain">5000</div></div>
+          <div class="box"><div class="label">執行時間</div><div class="val" id="kTime">0 ms</div></div>
+          <div class="box"><div class="label">版本</div><div class="val">v1.7 release</div></div>
+        </div>
+        <div class="hr"></div>
+        <div class="sum" id="summary"></div>
+      </section>
+
+      <section class="card">
+        <div class="chips" id="chips"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>物品</th>
+              <th>單次數量</th>
+              <th>官方機率</th>
+              <th>5000箱期望次數</th>
+              <th>抽中次數</th>
+              <th>合計數量</th>
+              <th>實測占比</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="foot">此模擬為獨立同分布抽樣（IID）。若官方調整池子，請在程式裡更新 <code>DROP_TABLE</code>。</div>
+        <div class="hr"></div>
+        <h3 style="margin:0 0 8px;">開箱紀錄</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>第幾次</th>
+              <th>本次箱數</th>
+              <th>鋒芒石</th>
+              <th>強化符文</th>
+              <th>神火餘燼</th>
+              <th>通用加速</th>
+              <th>研發加速</th>
+              <th>訓練加速</th>
+              <th>單次明細</th>
+            </tr>
+          </thead>
+          <tbody id="logbody"></tbody>
+        </table>
+        <div id="logNote" class="foot"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ===== 全域錯誤可視化（避免「沒反應」） =====
+    window.addEventListener('error', (e)=>{
+      const hint = document.getElementById('hint');
+      if(hint) hint.innerHTML = `<span class="err">腳本錯誤：</span>${e.message}`;
+      console.error(e.error || e.message);
+    });
+
+    // ===== 常數 =====
+    const RUN_CAP = 5000;        // 本局上限 5,000 箱（亦做為期望值基準）
+    const EXPECT_BASE = RUN_CAP; // 期望「抽中次數」以 5,000 箱為基準
+    const LOG_LIMIT = 100;       // 開箱紀錄最多顯示 100 筆
+
+    // ===== 掉落表（閃耀鋒芒寶箱 1） =====
+    // pct 為百分比（總和 100），qty 為每次掉落給的數量。
+    const DROP_TABLE = [
+      { key:'FM60',  cat:'鋒芒石', name:'鋒芒石', qty:60, pct:0.01 },
+      { key:'FM20',  cat:'鋒芒石', name:'鋒芒石', qty:20, pct:0.10 },
+      { key:'FM1',   cat:'鋒芒石', name:'鋒芒石', qty:1,  pct:3.00 },
+
+      { key:'RW60',  cat:'強化符文', name:'強化符文', qty:60, pct:0.02 },
+      { key:'RW20',  cat:'強化符文', name:'強化符文', qty:20, pct:0.20 },
+      { key:'RW1',   cat:'強化符文', name:'強化符文', qty:1,  pct:3.00 },
+
+      { key:'ASH64', cat:'神火餘燼', name:'神火餘燼', qty:64, pct:0.01 },
+      { key:'ASH16', cat:'神火餘燼', name:'神火餘燼', qty:16, pct:0.10 },
+      { key:'ASH1',  cat:'神火餘燼', name:'神火餘燼', qty:1,  pct:3.00 },
+
+      { key:'SPD8',  cat:'通用加速', name:'加速 8小時', qty:480, pct:8.21,  unit:'分鐘' },
+      { key:'SPD3',  cat:'通用加速', name:'加速 3小時', qty:180, pct:7.30,  unit:'分鐘' },
+      { key:'SPD60', cat:'通用加速', name:'加速 60分鐘', qty:60, pct:7.30,  unit:'分鐘' },
+      { key:'SPD30', cat:'通用加速', name:'加速 30分鐘', qty:30, pct:7.37,  unit:'分鐘' },
+
+      { key:'R8',    cat:'研發加速', name:'研發加速 8小時', qty:480, pct:8.21, unit:'分鐘' },
+      { key:'R3',    cat:'研發加速', name:'研發加速 3小時', qty:180, pct:7.30, unit:'分鐘' },
+      { key:'R60',   cat:'研發加速', name:'研發加速 60分鐘', qty:60, pct:7.30, unit:'分鐘' },
+      { key:'R30',   cat:'研發加速', name:'研發加速 30分鐘', qty:30, pct:7.38, unit:'分鐘' },
+
+      { key:'T8',    cat:'訓練加速', name:'訓練加速 8小時', qty:480, pct:8.21, unit:'分鐘' },
+      { key:'T3',    cat:'訓練加速', name:'訓練加速 3小時', qty:180, pct:7.30, unit:'分鐘' },
+      { key:'T60',   cat:'訓練加速', name:'訓練加速 60分鐘', qty:60, pct:7.30, unit:'分鐘' },
+      { key:'T30',   cat:'訓練加速', name:'訓練加速 30分鐘', qty:30, pct:7.38, unit:'分鐘' },
+    ];
+
+    // ===== 工具 =====
+    function fmt(n){ return Number(n).toLocaleString('zh-Hant'); }
+    function fmt2(n){
+      const v = Math.round(Number(n)*100)/100; // 2位四捨五入
+      if (Number.isInteger(v)) return String(v); // 整數直接回傳，避免把 150 變成 15
+      let s = v.toFixed(2); // 兩位小數
+      if (s.endsWith('0')) s = s.slice(0, -1); // 去掉一位小數 0
+      if (s.endsWith('.0')) s = s.slice(0, -2); // 移除 .0
+      return s;
+    }
+    function fmtPct(n){ return (Math.round(n*10000)/10000).toFixed(4) + '%'; }
+    function minutesToHMS(min){
+      const d = Math.floor(min/1440);
+      const h = Math.floor((min%1440)/60);
+      const m = Math.floor(min%60);
+      const parts=[]; if(d) parts.push(d+'天'); if(h) parts.push(h+'小時'); if(m||parts.length===0) parts.push(m+'分鐘');
+      return parts.join(' ');
+    }
+
+    // 依加權機率抽 1 個（使用 Math.random）
+    function buildPicker(){
+      const cum=[]; let acc=0; for(const it of DROP_TABLE){ acc += it.pct; cum.push(acc); }
+      const total = cum[cum.length-1];
+      return function pick(){
+        const r = Math.random() * total; // 0..100
+        let i=0; while(i<cum.length && r>cum[i]) i++;
+        return DROP_TABLE[i];
+      };
+    }
+
+    // ===== 主流程（跨次累計） =====
+    const boxesPerRunEl = document.getElementById('boxesPerRun');
+    const tbody = document.getElementById('tbody');
+    const chips = document.getElementById('chips');
+    const kTotal = document.getElementById('kTotal');
+    const kRemain = document.getElementById('kRemain');
+    const kTime = document.getElementById('kTime');
+    const hint = document.getElementById('hint');
+    const summary = document.getElementById('summary');
+    const logbody = document.getElementById('logbody');
+    const logNote = document.getElementById('logNote');
+    const simulateBtn = document.getElementById('simulateBtn');
+
+    let openedTotal = 0; // 已開箱數（本局）
+    let runIndex = 0;    // 第幾次
+    const pick = buildPicker();
+
+    // 全局統計（本局）
+    const statHit = new Map();
+    const statQty = new Map();
+
+    function simulate(){
+      const perRun = Math.max(1, Math.min(100, Math.floor(Number(boxesPerRunEl.value||1))));
+      const remain = RUN_CAP - openedTotal;
+      if(remain <= 0){
+        hint.innerHTML = '<span class="ok">🎮 遊戲結束（達 5,000 箱）。按「清空結果」重新開始。</span>';
+        simulateBtn.disabled = true; simulateBtn.textContent = '遊戲結束';
+        return;
+      }
+
+      const actualOpen = Math.min(perRun, remain);
+      const autoNote = actualOpen < perRun ? ` <span class="warn">剩餘僅 ${fmt(remain)} 箱，已自動以 ${fmt(actualOpen)} 箱進行最後一次。</span>` : '';
+
+      const t0 = performance.now();
+
+      // 當次統計
+      const runQty = new Map(); // key -> qty（以數量或分鐘）
+
+      for(let i=0;i<actualOpen;i++){
+        const it = pick();
+        statHit.set(it.key, (statHit.get(it.key)||0)+1);
+        statQty.set(it.key, (statQty.get(it.key)||0)+it.qty);
+        runQty.set(it.key, (runQty.get(it.key)||0)+it.qty);
+      }
+
+      openedTotal += actualOpen;
+      runIndex += 1;
+
+      // ===== 本次彙總（依類別） =====
+      const runByCat = new Map();
+      for(const it of DROP_TABLE){
+        const qty = runQty.get(it.key)||0;
+        if(!qty) continue;
+        const ent = runByCat.get(it.cat) || {cat:it.cat, qty:0};
+        ent.qty += qty; runByCat.set(it.cat, ent);
+      }
+
+      // 寫入開箱紀錄表（僅顯示前 100 次）
+      if(runIndex <= LOG_LIMIT){
+        const fm  = runByCat.get('鋒芒石')?.qty || 0;
+        const rw  = runByCat.get('強化符文')?.qty || 0;
+        const ash = runByCat.get('神火餘燼')?.qty || 0;
+        const spd = runByCat.get('通用加速')?.qty || 0;
+        const r   = runByCat.get('研發加速')?.qty || 0;
+        const t   = runByCat.get('訓練加速')?.qty || 0;
+
+        const trlog = document.createElement('tr');
+        let detailsRows = '';
+        for (const it of DROP_TABLE) {
+          const q = runQty.get(it.key) || 0;
+          if (!q) continue;
+          const qText = it.unit ? minutesToHMS(q) : fmt(q);
+          detailsRows += `<tr><td style="padding:4px 8px;">${it.name}</td><td style="padding:4px 8px;">${qText}${it.unit?'':''}</td></tr>`;
+        }
+        const detailHTML = `<details><summary style="cursor:pointer">查看</summary><table style="margin-top:6px;font-size:12px;border-collapse:collapse;">${detailsRows ? `<thead><tr><th style='text-align:left;padding:4px 8px;'>物品</th><th style='text-align:left;padding:4px 8px;'>數量</th></tr></thead><tbody>${detailsRows}</tbody>` : '<tbody><tr><td style="padding:4px 8px;">—</td></tr></tbody>'}</table></details>`;
+
+        trlog.innerHTML = `
+          <td>${fmt(runIndex)}</td>
+          <td>${fmt(actualOpen)}</td>
+          <td>${fmt(fm)}</td>
+          <td>${fmt(rw)}</td>
+          <td>${fmt(ash)}</td>
+          <td>${minutesToHMS(spd)}</td>
+          <td>${minutesToHMS(r)}</td>
+          <td>${minutesToHMS(t)}</td>
+          <td>${detailHTML}</td>`;
+        logbody.appendChild(trlog);
+      } else if (runIndex === LOG_LIMIT + 1) {
+        logNote.innerHTML = `<span class="warn">已達顯示上限 ${LOG_LIMIT} 次，其餘回合僅計入統計，不再新增列。</span>`;
+      }
+
+      // ===== 全局彙總（依類別） =====
+      const byCat = new Map();
+      for(const it of DROP_TABLE){
+        const hit = statHit.get(it.key)||0;
+        const qty = statQty.get(it.key)||0;
+        const ent = byCat.get(it.cat) || {cat:it.cat, qty:0};
+        ent.qty += qty; byCat.set(it.cat, ent);
+      }
+
+      // 更新 chips（各類別總量）
+      chips.innerHTML = '';
+      for(const {cat,qty} of byCat.values()){
+        const chip = document.createElement('div');
+        chip.className='chip';
+        chip.textContent = cat.includes('加速') ? `${cat}：${minutesToHMS(qty)}` : `${cat}：${fmt(qty)}`;
+        chips.appendChild(chip);
+      }
+
+      // 更新「物品」總表
+      tbody.innerHTML='';
+      const rows = [];
+      for(const it of DROP_TABLE){
+        const hit = statHit.get(it.key)||0;
+        const qty = statQty.get(it.key)||0;
+        const observed = openedTotal? hit/openedTotal*100 : 0;
+        const expectHits = EXPECT_BASE * (it.pct/100);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${it.name}</td>
+          <td>${fmt(it.qty)}${it.unit? ' '+it.unit: ''}</td>
+          <td>${fmtPct(it.pct)}</td>
+          <td>${fmt2(expectHits)}</td>
+          <td>${fmt(hit)}</td>
+          <td>${it.unit? minutesToHMS(qty) : fmt(qty)}</td>
+          <td>${fmtPct(observed)}</td>`;
+        tbody.appendChild(tr);
+        rows.push({物品:it.name, 單次數量:it.qty+(it.unit?it.unit:''), 官方機率:it.pct, 期望次數_5000箱:expectHits, 抽中次數:hit, 合計數量:qty, 實測占比:observed});
+      }
+      // 記住最後的 rows 以供 CSV 匯出
+      window.__lastRows = rows;
+
+      const t1 = performance.now();
+      kTotal.textContent = fmt(openedTotal);
+      kRemain.textContent = fmt(RUN_CAP - openedTotal);
+      kTime.textContent = `${Math.round(t1-t0)} ms`;
+      hint.innerHTML = `第 ${fmt(runIndex)} 次：本次開 ${fmt(actualOpen)} 箱。` + autoNote + (openedTotal>=RUN_CAP? ' <span class="ok">🎮 達到 5,000 箱，遊戲結束。</span>':'' );
+
+      if(openedTotal >= RUN_CAP){
+        simulateBtn.disabled = true; simulateBtn.textContent = '遊戲結束';
+      }
+
+      // Summary boxes（全局）
+      summary.innerHTML = '';
+      const sumBoxes = [
+        {label:'鋒芒石總數', value: byCat.get('鋒芒石')?.qty || 0, format:v=>fmt(v)},
+        {label:'強化符文總數', value: byCat.get('強化符文')?.qty || 0, format:v=>fmt(v)},
+        {label:'神火餘燼總數', value: byCat.get('神火餘燼')?.qty || 0, format:v=>fmt(v)},
+        {label:'通用加速', value: byCat.get('通用加速')?.qty || 0, format:v=>minutesToHMS(v)},
+        {label:'研發加速', value: byCat.get('研發加速')?.qty || 0, format:v=>minutesToHMS(v)},
+        {label:'訓練加速', value: byCat.get('訓練加速')?.qty || 0, format:v=>minutesToHMS(v)},
+      ];
+      for(const s of sumBoxes){
+        const div = document.createElement('div');
+        div.className = 'box';
+        div.innerHTML = `<div class=label>${s.label}</div><div class=val>${s.format(s.value)}</div>`;
+        summary.appendChild(div);
+      }
+    }
+
+    function reset(){
+      // 清狀態
+      openedTotal = 0; runIndex = 0;
+      statHit.clear(); statQty.clear();
+      // 清畫面
+      tbody.innerHTML=''; chips.innerHTML=''; summary.innerHTML=''; logbody.innerHTML=''; logNote.innerHTML='';
+      kTotal.textContent='0'; kRemain.textContent=fmt(RUN_CAP); kTime.textContent='0 ms';
+      hint.textContent='';
+      simulateBtn.disabled = false; simulateBtn.textContent = '開始模擬';
+      window.__lastRows = null;
+    }
+
+    function toCSV(){
+      const lastRows = window.__lastRows;
+      if(!lastRows || !lastRows.length){ alert('尚無結果，請先模擬。'); return; }
+      const headers = Object.keys(lastRows[0]);
+      const lines = [];
+      lines.push(headers.join(','));
+      for(const r of lastRows){
+        const row = headers.map(h=>`"${String(r[h]).replaceAll('"','""')}"`).join(',');
+        lines.push(row);
+      }
+      const csv = lines.join('\n');
+      const blob = new Blob(["\ufeff"+csv], {type:'text/csv;charset=utf-8;'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'MX_閃耀鋒芒寶箱_模擬結果.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    document.getElementById('simulateBtn').addEventListener('click', simulate);
+    document.getElementById('resetBtn').addEventListener('click', reset);
+    document.getElementById('exportBtn').addEventListener('click', toCSV);
+
+    // 初始提示
+    (function(){
+      const sum = DROP_TABLE.reduce((a,b)=>a+b.pct,0);
+      const warn = Math.abs(sum-100) > 1e-8;
+      hint.innerHTML = warn
+        ? `<span class=err>警告：</span>機率總和為 ${sum}，未達 100。請更新資料。`
+        : `機率表已載入，共 ${DROP_TABLE.length} 種掉落。本局上限 ${fmt(RUN_CAP)} 箱。`;
+    })();
+  </script>
+</body>
+</html>
